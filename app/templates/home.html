@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero" style="background-image: url('{{ url_for('static', filename='img/hero.jpg') }}')">
+  <div class="hero-text">
+    <h1>Сроки под контролем.</h1>
+    <p>Планы, этапы и отклонения всех проектов в одном месте. Сводка на {{ analysis }}.</p>
+  </div>
+  <div class="hero-bar">
+    <div><span>Проектов</span><b>{{ totals.projects }}</b></div>
+    <div><span>Этапов</span><b>{{ totals.stages }}</b></div>
+    <div><span>Просрочено</span><b>{{ totals.overdue }}</b></div>
+    <div><span>Под риском</span><b>{{ totals.risk }}</b></div>
+    <a class="button light" href="{{ url_for('main.index') }}">Открыть реестр</a>
+  </div>
+</section>
+
+<h2 class="lead">Куда отправимся сегодня</h2>
+<div class="cards">
+  {% for endpoint, kind, title, text in [
+    ("main.index", "registry", "Реестр проектов", "Все проекты, фильтры и экспорт в CSV"),
+    ("main.dashboard", "dashboard", "Дашборд", "План и факт по каждому проекту"),
+    ("main.calendar", "gantt", "Диаграмма Ганта", "Базовый, текущий и фактический сроки"),
+    ("main.risks", "risks", "Риски и просрочки", "Этапы, которым нужно внимание"),
+  ] %}
+  <a class="card card-{{ kind }}" href="{{ url_for(endpoint) }}">
+    <svg class="art" viewBox="0 0 200 150" aria-hidden="true">
+      {% if kind == "registry" %}
+        {% for y, w in [(28, 70), (60, 92), (92, 54), (124, 80)] %}
+        <circle cx="30" cy="{{ y }}" r="7" class="soft"/><rect x="48" y="{{ y - 5 }}" width="{{ w }}" height="10" rx="5" class="solid"/>
+        <rect x="150" y="{{ y - 4 }}" width="30" height="8" rx="4" class="soft"/>
+        {% endfor %}
+      {% elif kind == "dashboard" %}
+        <circle cx="160" cy="28" r="12" class="sun"/>
+        {% for x, h in [(20, 40), (48, 70), (76, 100), (104, 62), (132, 84), (160, 48)] %}
+        <rect x="{{ x }}" y="{{ 140 - h }}" width="20" height="{{ h }}" rx="4" class="{{ 'solid' if h == 100 else 'soft' }}"/>
+        {% endfor %}
+        <path d="M10 112 L30 96 L58 66 L86 34 L114 74 L142 52 L170 88 L190 98" class="line"/>
+      {% elif kind == "gantt" %}
+        {% for x, y, w in [(6, 14, 96), (44, 48, 104), (92, 82, 76), (118, 116, 66)] %}
+        <rect x="{{ x }}" y="{{ y }}" width="{{ w }}" height="20" rx="10" class="soft"/>
+        <rect x="{{ x }}" y="{{ y }}" width="{{ w * 0.6 }}" height="20" rx="10" class="solid"/>
+        {% endfor %}
+        <path d="M128 2 V148" class="today"/>
+        <path d="M196 116 V92 h-16 l5 6 -5 6 h16" class="flag"/>
+      {% else %}
+        <path d="M100 18 L172 138 H28 Z" class="peak"/>
+        <path d="M100 62 V100" class="mark"/><circle cx="100" cy="118" r="5" class="dot"/>
+        <path d="M12 52 h40 M4 66 h34 M150 40 h44 M160 54 h30" class="line thin"/>
+      {% endif %}
+    </svg>
+    <b>{{ title }}</b><span>{{ text }}</span>
+  </a>
+  {% endfor %}
+</div>
+<p><a class="button" href="{{ url_for('main.project_new') }}">Создать проект</a></p>
+{% endblock %}

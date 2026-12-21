@@ -57,7 +57,7 @@ def test_progress_and_needs_completion(client):
     page = client.get("/projects/1").get_data(as_text=True)
     assert "70.00%" in page
     assert "укажите фактическое окончание" in page
-    assert "70.00" in client.get("/").get_data(as_text=True)
+    assert "70.00" in client.get("/projects").get_data(as_text=True)
 
 
 def test_bad_input_shows_error_and_keeps_data(client, db):
@@ -123,7 +123,7 @@ def test_data_survives_restart(app, client):
     add_stage(client, progress="100")
     add_stage(client, progress="40")
     again = create_app({"TESTING": True, "DATABASE": app.config["DATABASE"], "TODAY": "2026-03-12"})
-    assert "70.00" in again.test_client().get("/").get_data(as_text=True)
+    assert "70.00" in again.test_client().get("/projects").get_data(as_text=True)
 
 
 def test_csrf_enforced(tmp_path):

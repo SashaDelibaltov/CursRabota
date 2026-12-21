@@ -1,19 +1,38 @@
+{% set nav = [
+  ("main.home", "Главная", "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"),
+  ("main.index", "Реестр проектов", "M4 5h16M4 12h16M4 19h10"),
+  ("main.dashboard", "Дашборд", "M4 20V10M10 20V4M16 20v-7M22 20H2"),
+  ("main.calendar", "Диаграмма Ганта", "M3 6h10M7 12h12M5 18h8"),
+  ("main.risks", "Риски и просрочки", "M12 3 2 20h20zM12 10v4M12 17v.5"),
+] %}
+{# Фото-баннер раздела: экраны проекта и этапов относятся к реестру. #}
+{% set photo = {"main.home": none, "main.dashboard": "dashboard", "main.calendar": "gantt", "main.risks": "risks"}.get(request.endpoint, "registry") %}
 <!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Контроль сроков проектов{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header>
-    <a href="{{ url_for('main.index') }}">Реестр проектов</a>
-    <a href="{{ url_for('main.dashboard') }}">Дашборд</a>
-    <a href="{{ url_for('main.calendar') }}">Диаграмма Ганта</a>
-    <a href="{{ url_for('main.risks') }}">Риски и просрочки</a>
-  </header>
-  <main>
+  <a class="skip" href="#content">К содержимому</a>
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('main.home') }}">
+      <img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="36" height="36">
+      <span>Контроль сроков<small>проектов</small></span>
+    </a>
+    <nav aria-label="Разделы">
+      {% for endpoint, label, icon in nav %}
+      <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg>{{ label }}
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <main id="content">
+    {% if photo %}<div class="banner" style="background-image: url('{{ url_for('static', filename='img/' ~ photo ~ '.jpg') }}')"></div>{% endif %}
     {% for category, message in get_flashed_messages(with_categories=true) %}
       <p class="flash {{ category }}">{{ message }}</p>
     {% endfor %}

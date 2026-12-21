@@ -58,7 +58,7 @@ def test_filter_and_sort_stages(app, client):
 def test_registry_filters_and_csv(app, client):
     with app.test_request_context():
         seed(TODAY)
-    page = client.get("/?problem=overdue").get_data(as_text=True)
+    page = client.get("/projects?problem=overdue").get_data(as_text=True)
     assert "мобильное приложение" in page and "сайт кафедры" not in page
     rows = read_csv(client.get("/export/projects.csv?problem=overdue&on=2026-03-12"))
     assert rows[0][0] == "Название"
@@ -66,7 +66,7 @@ def test_registry_filters_and_csv(app, client):
     assert [r[0] for r in rows[1:]] == ["Учебный проект: мобильное приложение", "Учебный проект: отчёт по практике"]
     assert rows[1][-1] == "2026-03-12"
     assert len(read_csv(client.get("/export/projects.csv"))) == 4
-    resp = client.get("/?from=31.01.2026", follow_redirects=True)
+    resp = client.get("/projects?from=31.01.2026", follow_redirects=True)
     assert "фильтр не применён" in resp.get_data(as_text=True)
 
 
@@ -145,3 +145,10 @@ def test_seed_logs_plan_shift(app, db):
         seed(TODAY)
     row = db.execute("SELECT old_date, new_date FROM plan_changes").fetchall()
     assert [tuple(r) for r in row] == [("2026-03-07", "2026-03-17")]
+
+
+def test_home_page_links_sections(client):
+    page = client.get("/").get_data(as_text=True)
+    assert "Сроки под контролем" in page
+    for url in ("/projects", "/dashboard", "/calendar", "/risks"):
+        assert f'href="{url}"' in page

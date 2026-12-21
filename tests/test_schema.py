@@ -59,6 +59,6 @@ def test_baseline_is_immutable(db):
 
 
 def test_registry_empty_state(app):
-    resp = app.test_client().get("/")
+    resp = app.test_client().get("/projects")
     assert resp.status_code == 200
     assert "Проектов пока нет" in resp.get_data(as_text=True)
