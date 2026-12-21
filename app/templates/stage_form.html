@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block content %}
+<h1>{{ "Редактирование этапа" if stage else "Новый этап" }}</h1>
+<p>Проект: <b>{{ project.name }}</b>, текущие плановые даты {{ project.plan_start }} — {{ project.plan_end }}.</p>
+{% if stage and stage.base_end %}<p class="note">Базовые даты этапа: {{ stage.base_start }} — {{ stage.base_end }} (не меняются).</p>{% endif %}
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ field("name", "Название", form, errors, required=true) }}
+  {{ field("plan_start", "Плановое начало", form, errors, type="date", required=true) }}
+  {{ field("plan_end", "Плановое окончание", form, errors, type="date", required=true) }}
+  {{ field("fact_start", "Фактическое начало", form, errors, type="date", hint="не позже сегодняшнего дня") }}
+  {{ field("fact_end", "Фактическое окончание", form, errors, type="date", hint="только при готовности 100%") }}
+  {{ field("progress", "Готовность, %", form, errors, type="number", required=true, hint="целое число от 0 до 100") }}
+  <p class="hint"><span class="req">*</span> — обязательные поля</p>
+  <button type="submit">Сохранить</button>
+  <a href="{{ url_for('main.project_detail', project_id=project.id) }}">Отмена</a>
+</form>
+{% endblock %}

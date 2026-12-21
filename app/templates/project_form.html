@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block content %}
+<h1>{{ "Редактирование проекта" if project else "Новый проект" }}</h1>
+{% if project and project.base_end %}<p class="note">Базовый план зафиксирован ({{ project.base_start }} — {{ project.base_end }}); здесь меняются только текущие плановые даты.</p>{% endif %}
+<form method="post" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {{ field("name", "Название", form, errors, required=true) }}
+  {{ field("plan_start", "Плановое начало", form, errors, type="date", required=true) }}
+  {{ field("plan_end", "Плановое окончание", form, errors, type="date", required=true) }}
+  <div class="field{% if errors.status %} has-error{% endif %}">
+    <label for="status">Статус <span class="req" title="обязательное поле">*</span></label>
+    <select id="status" name="status">
+      {% for code, label in STATUS_LABELS.items() %}
+        <option value="{{ code }}"{% if form.get('status') == code %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    {% if errors.status %}<div class="error">{{ errors.status }}</div>{% endif %}
+  </div>
+  <p class="hint"><span class="req">*</span> — обязательные поля</p>
+  <button type="submit">Сохранить</button>
+  <a href="{{ url_for('main.project_detail', project_id=project.id) if project else url_for('main.index') }}">Отмена</a>
+</form>
+{% endblock %}

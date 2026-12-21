@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import analysis_form, days %}
+{% block content %}
+<h1>{{ project.name }}</h1>
+<p>
+  Статус: <b>{{ STATUS_LABELS[project.status] }}</b>.
+  Текущий план: {{ project.plan_start }} — {{ project.plan_end }}.
+  Прогресс: <b>{{ progress }}%</b> (среднее готовности этапов).
+</p>
+<p>
+  <a href="{{ url_for('main.project_edit', project_id=project.id) }}">Изменить проект и текущие даты</a> ·
+  <a href="{{ url_for('main.calendar', project=project.id) }}">Календарная шкала</a> ·
+  <a href="{{ url_for('main.project_delete', project_id=project.id) }}">Удалить проект</a>
+</p>
+
+<h2>Базовый план</h2>
+{% if project.base_end %}
+<p>Зафиксирован {{ fixed_at }}: {{ project.base_start }} — {{ project.base_end }}. Изменить базовый план нельзя.</p>
+{% else %}
+<p>Базовый план не зафиксирован. Фиксация сохраняет текущие плановые даты проекта и всех его этапов и выполняется один раз.</p>
+<form method="post" action="{{ url_for('main.baseline_fix', project_id=project.id) }}"
+      onsubmit="return confirm('Зафиксировать базовый план? Повторная фиксация будет невозможна.');">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit">Зафиксировать базовый план</button>
+</form>
+{% endif %}
+
+<h2>Этапы</h2>
+<p><a class="button" href="{{ url_for('main.stage_new', project_id=project.id) }}">Добавить этап</a></p>
+{{ analysis_form(analysis) }}
+{% if stages %}
+<div class="table-wrap">
+<table>
+  <thead><tr>
+    <th>Этап</th><th>Базовые даты</th><th>Текущий план</th><th>Факт</th><th>Готовность, %</th>
+    <th>Отклонение от базового окончания</th><th>Просрочка</th><th>Отметки</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for s in stages %}
+    <tr class="{% if s.needs_completion %}needs{% elif s.overdue %}bad{% elif s.risk %}warn{% endif %}">
+      <td>{{ s.name }}</td>
+      <td>{% if s.base_end %}{{ s.base_start }} — {{ s.base_end }}{% else %}—{% endif %}</td>
+      <td>{{ s.plan_start }} — {{ s.plan_end }}</td>
+      <td>{% if s.fact_start %}{{ s.fact_start }} — {{ s.fact_end or "…" }}{% else %}—{% endif %}</td>
+      <td>{{ s.progress }}</td>
+      <td>{{ days(s.deviation) }}</td>
+      <td>{% if s.completed %}—{% else %}{{ s.overdue }} дн.{% endif %}</td>
+      <td>
+        {% if s.needs_completion %}Готовность 100%: укажите фактическое окончание{% endif %}
+        {% if s.risk %}Под риском{% endif %}
+        {% if s.completed %}Завершён{% endif %}
+      </td>
+      <td>
+        <a href="{{ url_for('main.stage_edit', stage_id=s.id) }}">Изменить</a>
+        {% if not s.base_end %}· <a href="{{ url_for('main.stage_delete', stage_id=s.id) }}">Удалить</a>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="hint">Отклонение = фактическое окончание − базовое окончание (только для завершённых этапов с базовым планом).
+Просрочка = max(0, дата анализа − текущее плановое окончание) для незавершённых этапов.</p>
+{% else %}
+<p class="empty">Этапов пока нет.</p>
+{% endif %}
+{% endblock %}

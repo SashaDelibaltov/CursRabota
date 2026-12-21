@@ -1,13 +1,25 @@
 {% extends "base.html" %}
+{% from "_macros.html" import analysis_form %}
 {% block content %}
 <h1>Реестр проектов</h1>
+<p><a class="button" href="{{ url_for('main.project_new') }}">Создать проект</a></p>
+{{ analysis_form(analysis) }}
 {% if projects %}
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Название</th><th>Плановое начало</th><th>Плановое окончание</th><th>Статус</th></tr></thead>
+  <thead><tr>
+    <th>Название</th><th>Плановое начало</th><th>Плановое окончание</th><th>Базовое окончание</th>
+    <th>Статус</th><th>Этапов</th><th>Прогресс, %</th><th>Просрочено этапов</th><th>Под риском</th>
+  </tr></thead>
   <tbody>
   {% for p in projects %}
-    <tr><td>{{ p.name }}</td><td>{{ p.plan_start }}</td><td>{{ p.plan_end }}</td><td>{{ STATUS_LABELS[p.status] }}</td></tr>
+    <tr>
+      <td><a href="{{ url_for('main.project_detail', project_id=p.id) }}">{{ p.name }}</a></td>
+      <td>{{ p.plan_start }}</td><td>{{ p.plan_end }}</td><td>{{ p.base_end or "не зафиксирован" }}</td>
+      <td>{{ STATUS_LABELS[p.status] }}</td><td>{{ p.stage_count }}</td><td>{{ p.progress }}</td>
+      <td{% if p.overdue_count %} class="bad"{% endif %}>{{ p.overdue_count }}</td>
+      <td{% if p.risk_count %} class="warn"{% endif %}>{{ p.risk_count }}</td>
+    </tr>
   {% endfor %}
   </tbody>
 </table>

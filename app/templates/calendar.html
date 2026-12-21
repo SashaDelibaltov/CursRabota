@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Календарная шкала</h1>
+<form method="get" class="inline">
+  <label>Проект
+    <select name="project">
+      <option value="">Все проекты</option>
+      {% for p in all_projects %}<option value="{{ p.id }}"{% if p.id == project_id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Дата анализа <input type="date" name="on" value="{{ analysis.isoformat() }}"></label>
+  <button type="submit">Показать</button>
+</form>
+{% if rows %}
+<p class="legend">
+  <span class="bar base"></span> базовый план
+  <span class="bar plan"></span> текущий план
+  <span class="bar fact"></span> факт (у незавершённого — до даты анализа)
+  <span class="today-mark"></span> дата анализа {{ analysis }}
+  · период {{ range_start }} — {{ range_end }}
+</p>
+<div class="table-wrap">
+<div class="gantt">
+  <div class="g-row g-head"><div class="g-name"></div><div class="g-track">
+    {% for m in months %}<span class="month" style="left: {{ m.left }}%">{{ m.label }}</span>{% endfor %}
+  </div></div>
+  {% for r in rows %}
+  <div class="g-row {{ r.kind }}{% if r.stage and r.stage.overdue %} bad{% elif r.stage and r.stage.risk %} warn{% endif %}">
+    <div class="g-name">
+      {% if r.kind == "project" %}<a href="{{ url_for('main.project_detail', project_id=r.id) }}">{{ r.name }}</a>
+      {% else %}{{ r.name }} ({{ r.stage.progress }}%){% endif %}
+    </div>
+    <div class="g-track">
+      <span class="today" style="left: {{ today_left }}%"></span>
+      {% for kind in ("base", "plan", "fact") %}{% if r[kind] %}
+        <span class="bar {{ kind }}" style="left: {{ r[kind].left }}%; width: {{ r[kind].width }}%" title="{{ r[kind].title }}"></span>
+      {% endif %}{% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+</div>
+{% else %}
+<p class="empty">Проектов пока нет.</p>
+{% endif %}
+{% endblock %}
