@@ -77,13 +77,13 @@ pytest
 
 ## Оформление
 
-Шрифт Manrope (SIL Open Font License 1.1) и фотографии хранятся локально в `app/static`, интернет для работы не нужен. Иконка приложения: `app/static/favicon.svg`.
+Шрифт Manrope (SIL Open Font License 1.1) и фотографии хранятся локально в `app/static`, интернет для работы не нужен. Иконка приложения (часы и горы): `app/static/favicon.svg`. Карточки разделов на главной нарисованы в SVG прямо в шаблоне, фон с топографическими линиями: `app/static/img/topo.svg`.
 
 Фотографии взяты с Unsplash и используются по [лицензии Unsplash](https://unsplash.com/license) (бесплатно, в том числе для коммерческого использования, без обязательной атрибуции; авторы указаны из уважения):
 
 | Файл | Где | Автор | Источник |
 |------|-----|-------|----------|
-| `img/hero.jpg` | главная | Gabriel Garcia Marengo | https://unsplash.com/photos/Dm6Ns3TjQm4 |
+| `img/hero.jpg` | главная (верхний блок) | Gabriel Garcia Marengo | https://unsplash.com/photos/Dm6Ns3TjQm4 |
 | `img/registry.jpg` | реестр и экраны проекта | Samuel Scrimshaw | https://unsplash.com/photos/2oFdVd00xOg |
 | `img/dashboard.jpg` | дашборд | Rohit Tandon | https://unsplash.com/photos/9wg5jCEPBsw |
 | `img/gantt.jpg` | диаграмма Ганта | Lukasz Szmigiel | https://unsplash.com/photos/jFCViYFYcus |

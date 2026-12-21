@@ -49,12 +49,26 @@ h2 { font-size: 24px; letter-spacing: -0.02em; font-weight: 700; margin: 36px 0 
 .hero-bar .button { margin-left: auto; }
 .lead { font-size: clamp(30px, 3.6vw, 48px); letter-spacing: -0.035em; font-weight: 800; margin: 56px 0 4px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 20px 0 28px; }
-.card { position: relative; aspect-ratio: 4 / 5; border-radius: var(--r-lg); background: var(--moss) center / cover; overflow: hidden;
+.card { position: relative; aspect-ratio: 4 / 5; border-radius: var(--r-lg); overflow: hidden; background: var(--pine) url("img/topo.svg") center / 140% auto;
   color: #fff; text-decoration: none; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; }
-.card::before { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(10,18,12,.75)); }
-.card > * { position: relative; }
+.card-registry { background-color: #2f5a3f; }
+.card-dashboard { background-color: #3f6479; }
+.card-gantt { background-color: #56703f; background-position: 30% 70%; }
+.card-risks { background-color: #8a5a2b; background-position: 80% 20%; }
+.card b, .card span { position: relative; }
 .card b { font-size: 21px; letter-spacing: -0.01em; }
 .card span { font-size: 14px; color: #e3e9e1; }
+.art { position: absolute; top: 14%; left: 12%; width: 76%; height: auto; overflow: visible; }
+.art .solid { fill: #f4f6f2; }
+.art .soft { fill: rgba(244,246,242,.35); }
+.art .sun { fill: #e3b866; }
+.art .line { fill: none; stroke: #e3b866; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.art .line.thin { stroke: rgba(244,246,242,.45); stroke-width: 4; }
+.art .today { stroke: #e3b866; stroke-width: 2.5; stroke-dasharray: 6 5; }
+.art .flag { fill: #e3b866; stroke: #f4f6f2; stroke-width: 2.5; stroke-linejoin: round; }
+.art .peak { fill: rgba(244,246,242,.18); stroke: #f4f6f2; stroke-width: 5; stroke-linejoin: round; }
+.art .mark { stroke: #e3b866; stroke-width: 9; stroke-linecap: round; }
+.art .dot { fill: #e3b866; }
 .card:hover b { text-decoration: underline; text-underline-offset: 4px; }
 
 /* Элементы */
@@ -141,6 +155,7 @@ tr.needs td { background: var(--needs-bg); }
   .hero-bar div:nth-child(even) { border-right: 0; }
   .hero-bar .button { grid-column: 1 / -1; margin: 0; }
   .card { aspect-ratio: 16 / 10; }
+  .art { top: 8%; left: auto; right: 8%; width: 46%; }
   .banner { height: 100px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
