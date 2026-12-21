@@ -39,3 +39,5 @@ def init_db_command(yes):
 def init_app(app):
     app.teardown_appcontext(close_db)
     app.cli.add_command(init_db_command)
+    from .demo import seed_demo_command  # demo импортирует views, а те — db
+    app.cli.add_command(seed_demo_command)
