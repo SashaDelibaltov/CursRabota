@@ -1,0 +1,20 @@
+{% macro field(name, label, form, errors, type="text", required=false, hint="") %}
+<div class="field{% if errors[name] %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="req" title="обязательное поле">*</span>{% endif %}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ form.get(name, '') or '' }}"
+         {% if required %}required{% endif %}
+         {% if type == "number" %}min="0" max="100" step="1"{% endif %}>
+  {% if hint %}<small>{{ hint }}</small>{% endif %}
+  {% if errors[name] %}<div class="error">{{ errors[name] }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro analysis_form(analysis, extra={}) %}
+<form method="get" class="inline">
+  {% for k, v in extra.items() %}{% if v %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+  <label>Дата анализа <input type="date" name="on" value="{{ analysis.isoformat() }}"></label>
+  <button type="submit">Показать</button>
+</form>
+{% endmacro %}
+
+{% macro days(value) %}{% if value is none %}—{% elif value > 0 %}+{{ value }} дн.{% else %}{{ value }} дн.{% endif %}{% endmacro %}

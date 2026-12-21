@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import analysis_form %}
+{% macro links(s) %}
+  <td><a href="{{ url_for('main.project_detail', project_id=s.project_id) }}">{{ s.project_name }}</a></td>
+  <td><a href="{{ url_for('main.stage_edit', stage_id=s.id) }}">{{ s.name }}</a></td>
+{% endmacro %}
+{% block content %}
+<h1>Риски и просрочки</h1>
+{{ analysis_form(analysis) }}
+
+<h2>Этапы под риском</h2>
+<p class="hint">Незавершённые этапы с плановым окончанием от {{ analysis }} до +{{ risk_days }} дн. включительно и готовностью ниже {{ risk_progress }}%.</p>
+{% if risk %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Проект</th><th>Этап</th><th>Текущее плановое окончание</th><th>Дней до срока</th><th>Готовность, %</th></tr></thead>
+  <tbody>{% for s in risk %}<tr class="warn">{{ links(s) }}
+    <td>{{ s.plan_end }}</td><td>{{ (s.plan_end - analysis).days }}</td><td>{{ s.progress }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">Этапов под риском нет.</p>{% endif %}
+
+<h2>Просроченные этапы</h2>
+<p class="hint">Просрочка = max(0, дата анализа − текущее плановое окончание) для незавершённых этапов.</p>
+{% if overdue %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Проект</th><th>Этап</th><th>Текущее плановое окончание</th><th>Просрочка, дн.</th><th>Готовность, %</th></tr></thead>
+  <tbody>{% for s in overdue %}<tr class="bad">{{ links(s) }}
+    <td>{{ s.plan_end }}</td><td>{{ s.overdue }}</td><td>{{ s.progress }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">Просроченных этапов нет.</p>{% endif %}
+
+<h2>Требуют завершения</h2>
+<p class="hint">Готовность 100%, но фактическое окончание не указано.</p>
+{% if needs_completion %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Проект</th><th>Этап</th><th>Текущее плановое окончание</th><th>Фактическое начало</th></tr></thead>
+  <tbody>{% for s in needs_completion %}<tr class="needs">{{ links(s) }}
+    <td>{{ s.plan_end }}</td><td>{{ s.fact_start or "—" }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">Таких этапов нет.</p>{% endif %}
+{% endblock %}

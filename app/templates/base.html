@@ -7,7 +7,16 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header><a href="{{ url_for('index') }}">Контроль сроков проектов</a></header>
-  <main>{% block content %}{% endblock %}</main>
+  <header>
+    <a href="{{ url_for('main.index') }}">Реестр проектов</a>
+    <a href="{{ url_for('main.calendar') }}">Календарная шкала</a>
+    <a href="{{ url_for('main.risks') }}">Риски и просрочки</a>
+  </header>
+  <main>
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="flash {{ category }}">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

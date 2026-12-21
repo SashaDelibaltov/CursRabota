@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Подтвердите удаление</h1>
+<p>Будет удалён {{ what }}. Отменить это действие нельзя.</p>
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button type="submit" class="danger">Удалить</button>
+  <a href="{{ cancel_url }}">Отмена</a>
+</form>
+{% endblock %}
