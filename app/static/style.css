@@ -27,11 +27,30 @@ tr.needs td { background: #e6defc; }
 .g-track { position: relative; flex: 1; }
 .g-head .g-track { height: 24px; }
 .month { position: absolute; top: 4px; font-size: 12px; color: #666; border-left: 1px solid #ccc; padding-left: 2px; }
-.bar { position: absolute; height: 6px; border-radius: 2px; display: inline-block; }
-.g-track .bar.base { top: 4px; background: #aaa; }
-.g-track .bar.plan { top: 11px; background: #2b4c7e; }
-.g-track .bar.fact { top: 18px; background: #2e9d4a; }
-.today { position: absolute; top: 0; bottom: 0; border-left: 2px dashed #b00020; }
-.legend .bar { position: static; width: 24px; margin-left: 12px; }
-.legend .base { background: #aaa; } .legend .plan { background: #2b4c7e; } .legend .fact { background: #2e9d4a; }
+.bar { position: absolute; height: 6px; border-radius: 2px; display: inline-block; overflow: hidden; }
+.g-track .bar.base { top: 4px; }
+.g-track .bar.plan { top: 11px; }
+.g-track .bar.fact { top: 18px; }
+.bar.base { background: #9a9a9a; }
+.bar.plan { background: #84b9f3; }
+.bar.plan .done { display: block; height: 100%; background: #257de0; }
+.bar.fact { background: #f47230; }
+.week { position: absolute; top: 0; bottom: 0; border-left: 1px solid #f0f0f0; }
+.today { position: absolute; top: 0; bottom: 0; border-left: 2px dashed #b00020; z-index: 1; }
+.g-row[hidden] { display: none; }
+.toggle { padding: 0 4px; border: 0; background: none; cursor: pointer; }
+.shift { color: #8a4b00; margin-left: 4px; }
+.legend .bar { position: static; width: 24px; margin-left: 12px; vertical-align: middle; }
+.legend .plan { background: #257de0; }
 .today-mark { display: inline-block; width: 0; height: 12px; border-left: 2px dashed #b00020; margin-left: 12px; }
+
+.tiles { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.tile { border: 1px solid #ccc; border-radius: 4px; padding: 10px 14px; min-width: 140px; color: inherit; text-decoration: none; }
+.tile b { display: block; font-size: 24px; }
+.tile.needs { background: #e6defc; }
+.meter { width: 160px; height: 8px; background: #eee; border-radius: 4px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+.meter span { display: block; height: 100%; background: #257de0; }
+.pf { width: 40%; }
+.pf-row { display: flex; align-items: center; gap: 6px; height: 12px; margin: 2px 0; }
+.pf-row .bar { position: static; height: 8px; min-width: 2px; }
+.pf-val { font-size: 12px; color: #444; }

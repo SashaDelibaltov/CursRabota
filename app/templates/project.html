@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import analysis_form, days %}
+{% from "_macros.html" import days, options %}
 {% block content %}
 <h1>{{ project.name }}</h1>
 <p>
@@ -9,7 +9,7 @@
 </p>
 <p>
   <a href="{{ url_for('main.project_edit', project_id=project.id) }}">Изменить проект и текущие даты</a> ·
-  <a href="{{ url_for('main.calendar', project=project.id) }}">Календарная шкала</a> ·
+  <a href="{{ url_for('main.calendar', project=project.id) }}">Диаграмма Ганта</a> ·
   <a href="{{ url_for('main.project_delete', project_id=project.id) }}">Удалить проект</a>
 </p>
 
@@ -27,7 +27,17 @@
 
 <h2>Этапы</h2>
 <p><a class="button" href="{{ url_for('main.stage_new', project_id=project.id) }}">Добавить этап</a></p>
-{{ analysis_form(analysis) }}
+<form method="get" class="inline">
+  <label>Дата анализа <input type="date" name="on" value="{{ analysis.isoformat() }}"></label>
+  <label>Показать
+    <select name="state"><option value="">все этапы</option>{{ options(STAGE_STATES, filters.state) }}</select>
+  </label>
+  <label>Сортировать по
+    <select name="sort">{{ options(STAGE_SORTS, filters.sort) }}</select>
+  </label>
+  <button type="submit">Показать</button>
+  <a href="{{ url_for('main.project_detail', project_id=project.id) }}">Сбросить</a>
+</form>
 {% if stages %}
 <div class="table-wrap">
 <table>
@@ -62,6 +72,29 @@
 <p class="hint">Отклонение = фактическое окончание − базовое окончание (только для завершённых этапов с базовым планом).
 Просрочка = max(0, дата анализа − текущее плановое окончание) для незавершённых этапов.</p>
 {% else %}
-<p class="empty">Этапов пока нет.</p>
+<p class="empty">{% if stage_total %}Нет этапов, подходящих под фильтр (всего этапов: {{ stage_total }}).{% else %}Этапов пока нет.{% endif %}</p>
+{% endif %}
+
+<h2>Журнал переносов плановых дат</h2>
+<p class="hint">Каждое изменение текущих плановых дат проекта и этапов. Сдвиг = новая дата − прежняя, в календарных днях.</p>
+{% if changes %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Когда</th><th>Что</th><th>Дата</th><th>Было</th><th>Стало</th><th>Сдвиг</th></tr></thead>
+  <tbody>
+  {% for c in changes %}
+    <tr>
+      <td>{{ c.changed_at }}</td>
+      <td>{% if c.stage_name %}Этап «{{ c.stage_name }}»{% else %}Проект{% endif %}</td>
+      <td>{{ "начало" if c.field == "plan_start" else "окончание" }}</td>
+      <td>{{ c.old_date }}</td><td>{{ c.new_date }}</td>
+      <td{% if c.shift > 0 %} class="warn"{% endif %}>{{ days(c.shift) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">Плановые даты не переносились.</p>
 {% endif %}
 {% endblock %}

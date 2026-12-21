@@ -60,9 +60,10 @@ def seed(base):
             ).lastrowid
             for s in stages
         ]
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         bid = db.execute(
             "INSERT INTO baseline_projects (project_id, base_start, base_end, fixed_at) VALUES (?, ?, ?, ?)",
-            (pid, day(start), day(end), datetime.now(timezone.utc).isoformat(timespec="seconds")),
+            (pid, day(start), day(end), now),
         ).lastrowid
         db.execute(
             "INSERT INTO baseline_stages (baseline_id, stage_id, base_start, base_end)"
@@ -72,6 +73,11 @@ def seed(base):
         for sid, s in zip(ids, stages):
             if s[6] is not None:
                 db.execute("UPDATE stages SET plan_end = ? WHERE id = ?", (day(s[6]), sid))
+                db.execute(
+                    "INSERT INTO plan_changes (project_id, stage_id, field, old_date, new_date, changed_at)"
+                    " VALUES (?, ?, 'plan_end', ?, ?, ?)",
+                    (pid, sid, day(s[2]), day(s[6]), now),
+                )
         created += 1
     db.commit()
     return created

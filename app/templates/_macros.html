@@ -17,4 +17,9 @@
 </form>
 {% endmacro %}
 
+{# Варианты select из словаря {код: подпись} или {код: (подпись, функция)}. #}
+{% macro options(choices, selected) %}
+  {%- for code, label in choices.items() %}<option value="{{ code }}"{% if code == selected %} selected{% endif %}>{{ label[0] if label is not string else label }}</option>{% endfor -%}
+{% endmacro %}
+
 {% macro days(value) %}{% if value is none %}—{% elif value > 0 %}+{{ value }} дн.{% else %}{{ value }} дн.{% endif %}{% endmacro %}

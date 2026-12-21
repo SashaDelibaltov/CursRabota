@@ -4,7 +4,7 @@ import os
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 
-from . import db, views
+from . import db, rules, views
 
 csrf = CSRFProtect()
 
@@ -21,6 +21,9 @@ def create_app(test_config=None):
     os.makedirs(app.instance_path, exist_ok=True)
     db.init_app(app)
     csrf.init_app(app)
-    app.jinja_env.globals["STATUS_LABELS"] = views.STATUS_LABELS
+    app.jinja_env.globals.update(
+        STATUS_LABELS=views.STATUS_LABELS, PROBLEMS=rules.PROBLEMS, PROJECT_SORTS=rules.PROJECT_SORTS,
+        STAGE_STATES=rules.STAGE_STATES, STAGE_SORTS=rules.STAGE_SORTS,
+    )
     app.register_blueprint(views.bp)
     return app

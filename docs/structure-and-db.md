@@ -16,7 +16,8 @@
 app/
   __init__.py      фабрика приложения
   views.py         маршруты (экраны)
-  rules.py         проверки правил и расчёты, без обращения к БД
+  rules.py         проверки правил, расчёты, фильтры и защита CSV, без обращения к БД
+  demo.py          команда seed-demo
   db.py            подключение к SQLite, команда init-db
   schema.sql       схема БД
   templates/       HTML-шаблоны
@@ -36,6 +37,8 @@ projects 1 ──< stages
    1              1
    │              │
 baseline_projects 1 ──< baseline_stages
+
+projects 1 ──< plan_changes >── 0..1 stages
 ```
 
 Все связи хранятся по внутреннему ID (`INTEGER PRIMARY KEY`), внешние ключи включены (`PRAGMA foreign_keys = ON`).
@@ -79,6 +82,19 @@ baseline_projects 1 ──< baseline_stages
 | baseline_id | INTEGER FK → baseline_projects.id | базовый план |
 | stage_id | INTEGER FK → stages.id, UNIQUE | этап |
 | base_start, base_end | TEXT | даты этапа на момент фиксации |
+
+### plan_changes: журнал переносов плановых дат
+
+Запись появляется при каждом сохранении проекта или этапа, в котором изменилось текущее плановое начало или окончание.
+
+| Поле | Тип | Описание |
+|---|---|---|
+| id | INTEGER PK | внутренний ID |
+| project_id | INTEGER FK → projects.id | проект |
+| stage_id | INTEGER FK → stages.id, может быть пустым | этап; пусто, если изменены даты самого проекта |
+| field | TEXT | `plan_start` или `plan_end` |
+| old_date, new_date | TEXT | прежняя и новая дата; сдвиг = new_date − old_date считается при показе |
+| changed_at | TEXT | момент изменения, ISO 8601 с часовым поясом (UTC), показывается по Москве |
 
 Базовый план вынесен в отдельные таблицы: текущие плановые даты в `projects` и `stages` можно редактировать, а базовые остаются прежними. Изменение базового плана запрещено триггерами `BEFORE UPDATE` на уровне БД.
 

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% from "_macros.html" import days %}
 {% block content %}
-<h1>Календарная шкала</h1>
+<h1>Диаграмма Ганта</h1>
 <form method="get" class="inline">
   <label>Проект
     <select name="project">
@@ -14,10 +15,10 @@
 {% if rows %}
 <p class="legend">
   <span class="bar base"></span> базовый план
-  <span class="bar plan"></span> текущий план
+  <span class="bar plan"></span> текущий план (тёмная часть — готовность)
   <span class="bar fact"></span> факт (у незавершённого — до даты анализа)
   <span class="today-mark"></span> дата анализа {{ analysis }}
-  · период {{ range_start }} — {{ range_end }}
+  · период {{ range_start }} — {{ range_end }}, сетка по неделям
 </p>
 <div class="table-wrap">
 <div class="gantt">
@@ -25,21 +26,30 @@
     {% for m in months %}<span class="month" style="left: {{ m.left }}%">{{ m.label }}</span>{% endfor %}
   </div></div>
   {% for r in rows %}
-  <div class="g-row {{ r.kind }}{% if r.stage and r.stage.overdue %} bad{% elif r.stage and r.stage.risk %} warn{% endif %}">
+  <div class="g-row {{ r.kind }}{% if r.stage and r.stage.overdue %} bad{% elif r.stage and r.stage.risk %} warn{% endif %}"
+       data-project="{{ r.id if r.kind == 'project' else r.stage.project_id }}">
     <div class="g-name">
-      {% if r.kind == "project" %}<a href="{{ url_for('main.project_detail', project_id=r.id) }}">{{ r.name }}</a>
-      {% else %}{{ r.name }} ({{ r.stage.progress }}%){% endif %}
+      {% if r.kind == "project" %}
+        <button type="button" class="toggle" aria-expanded="true" title="Свернуть или развернуть этапы">▾</button>
+        <a href="{{ url_for('main.project_detail', project_id=r.id) }}">{{ r.name }}</a> ({{ r.progress }}%)
+      {% else %}{{ r.name }} ({{ r.progress }}%){% endif %}
+      {% if r.shift %}<small class="shift">перенос {{ days(r.shift) }}</small>{% endif %}
     </div>
     <div class="g-track">
+      {% for w in weeks %}<span class="week" style="left: {{ w }}%"></span>{% endfor %}
       <span class="today" style="left: {{ today_left }}%"></span>
-      {% for kind in ("base", "plan", "fact") %}{% if r[kind] %}
-        <span class="bar {{ kind }}" style="left: {{ r[kind].left }}%; width: {{ r[kind].width }}%" title="{{ r[kind].title }}"></span>
+      {% for kind, label in (("base", "Базовый план"), ("plan", "Текущий план"), ("fact", "Факт")) %}{% if r[kind] %}
+        <span class="bar {{ kind }}" style="left: {{ r[kind].left }}%; width: {{ r[kind].width }}%"
+              title="{{ label }}: {{ r[kind].title }}{% if kind == 'plan' %}, готовность {{ r.progress }}%{% endif %}">
+          {%- if kind == "plan" %}<span class="done" style="width: {{ r.progress }}%"></span>{% endif -%}
+        </span>
       {% endif %}{% endfor %}
     </div>
   </div>
   {% endfor %}
 </div>
 </div>
+<script src="{{ url_for('static', filename='gantt.js') }}"></script>
 {% else %}
 <p class="empty">Проектов пока нет.</p>
 {% endif %}

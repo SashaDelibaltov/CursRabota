@@ -176,3 +176,65 @@ def project_progress(progresses):
         return Decimal("0.00")
     avg = Decimal(sum(progresses)) / Decimal(len(progresses))
     return avg.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+# ---------- фильтры и сортировка ----------
+
+# Ключи сортировки подобраны так, чтобы обычный sorted() давал нужный порядок.
+PROJECT_SORTS = {
+    "plan_start": ("плановому началу", lambda p: (p["plan_start"], p["id"])),
+    "plan_end": ("плановому окончанию", lambda p: (p["plan_end"], p["id"])),
+    "name": ("названию", lambda p: p["name"].lower()),
+    "progress": ("прогрессу, по возрастанию", lambda p: p["progress"]),
+    "overdue": ("числу просрочек, сначала больше", lambda p: -p["overdue_count"]),
+}
+
+PROBLEMS = {
+    "overdue": ("есть просроченные этапы", lambda p: p["overdue_count"] > 0),
+    "risk": ("есть этапы под риском", lambda p: p["risk_count"] > 0),
+}
+
+
+def filter_projects(projects, status="", problem="", date_from=None, date_to=None, sort="plan_start"):
+    """Отбор проектов реестра. Период — пересечение текущего плана с [date_from; date_to]."""
+    result = [
+        p for p in projects
+        if (not status or p["status"] == status)
+        and (problem not in PROBLEMS or PROBLEMS[problem][1](p))
+        and (date_from is None or p["plan_end"] >= date_from)
+        and (date_to is None or p["plan_start"] <= date_to)
+    ]
+    return sorted(result, key=PROJECT_SORTS.get(sort, PROJECT_SORTS["plan_start"])[1])
+
+
+STAGE_STATES = {
+    "active": ("незавершённые", lambda s: not s["completed"]),
+    "completed": ("завершённые", lambda s: s["completed"]),
+    "overdue": ("просроченные", lambda s: bool(s["overdue"])),
+    "risk": ("под риском", lambda s: s["risk"]),
+    "needs": ("требуют завершения", lambda s: s["needs_completion"]),
+}
+
+STAGE_SORTS = {
+    "plan_start": ("плановому началу", lambda s: (s["plan_start"], s["id"])),
+    "plan_end": ("плановому окончанию", lambda s: (s["plan_end"], s["id"])),
+    "progress": ("готовности, по возрастанию", lambda s: s["progress"]),
+    "overdue": ("просрочке, сначала больше", lambda s: -(s["overdue"] or 0)),
+    # Этапы без отклонения — в конце.
+    "deviation": ("отклонению, сначала больше", lambda s: (s["deviation"] is None, -(s["deviation"] or 0))),
+}
+
+
+def filter_stages(stages, state="", sort="plan_start"):
+    """Отбор этапов по состоянию и сортировка."""
+    result = [s for s in stages if state not in STAGE_STATES or STAGE_STATES[state][1](s)]
+    return sorted(result, key=STAGE_SORTS.get(sort, STAGE_SORTS["plan_start"])[1])
+
+
+# ---------- CSV ----------
+
+def csv_safe(value):
+    """Защита текстовой ячейки от выполнения как формулы в табличном редакторе."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value

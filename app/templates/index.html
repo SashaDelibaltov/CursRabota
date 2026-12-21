@@ -1,9 +1,26 @@
 {% extends "base.html" %}
-{% from "_macros.html" import analysis_form %}
+{% from "_macros.html" import options %}
 {% block content %}
 <h1>Реестр проектов</h1>
 <p><a class="button" href="{{ url_for('main.project_new') }}">Создать проект</a></p>
-{{ analysis_form(analysis) }}
+<form method="get" class="inline">
+  <label>Дата анализа <input type="date" name="on" value="{{ analysis.isoformat() }}"></label>
+  <label>Статус
+    <select name="status"><option value="">Все</option>{{ options(STATUS_LABELS, filters.status) }}</select>
+  </label>
+  <label>Проблемы
+    <select name="problem"><option value="">Любые</option>{{ options(PROBLEMS, filters.problem) }}</select>
+  </label>
+  <label>Период с <input type="date" name="from" value="{{ filters.date_from or '' }}"></label>
+  <label>по <input type="date" name="to" value="{{ filters.date_to or '' }}"></label>
+  <label>Сортировать по
+    <select name="sort">{{ options(PROJECT_SORTS, filters.sort) }}</select>
+  </label>
+  <button type="submit">Показать</button>
+  <a href="{{ url_for('main.index') }}">Сбросить</a>
+  <a href="{{ url_for('main.export_projects', **request.args.to_dict()) }}">Скачать CSV</a>
+</form>
+<p class="hint">Период: проекты, текущий план которых пересекается с указанными датами (границы включительно).</p>
 {% if projects %}
 <div class="table-wrap">
 <table>
@@ -25,6 +42,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty">Проектов пока нет.</p>
+<p class="empty">{% if request.args %}Нет проектов, подходящих под фильтры.{% else %}Проектов пока нет.{% endif %}</p>
 {% endif %}
 {% endblock %}
