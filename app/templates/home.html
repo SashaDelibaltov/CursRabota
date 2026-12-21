@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero" style="background-image: url('{{ url_for('static', filename='img/hero.jpg') }}')">
+  <div class="hero-text">
+    <h1>Сроки под контролем.</h1>
+    <p>Планы, этапы и отклонения всех проектов в одном месте. Сводка на {{ analysis }}.</p>
+  </div>
+  <div class="hero-bar">
+    <div><span>Проектов</span><b>{{ totals.projects }}</b></div>
+    <div><span>Этапов</span><b>{{ totals.stages }}</b></div>
+    <div><span>Просрочено</span><b>{{ totals.overdue }}</b></div>
+    <div><span>Под риском</span><b>{{ totals.risk }}</b></div>
+    <a class="button light" href="{{ url_for('main.index') }}">Открыть реестр</a>
+  </div>
+</section>
+
+<h2 class="lead">Куда отправимся сегодня</h2>
+<div class="cards">
+  {% for endpoint, photo, title, text in [
+    ("main.index", "registry", "Реестр проектов", "Все проекты, фильтры и экспорт в CSV"),
+    ("main.dashboard", "dashboard", "Дашборд", "План и факт по каждому проекту"),
+    ("main.calendar", "gantt", "Диаграмма Ганта", "Базовый, текущий и фактический сроки"),
+    ("main.risks", "risks", "Риски и просрочки", "Этапы, которым нужно внимание"),
+  ] %}
+  <a class="card" href="{{ url_for(endpoint) }}" style="background-image: url('{{ url_for('static', filename='img/' ~ photo ~ '.jpg') }}')">
+    <b>{{ title }}</b><span>{{ text }}</span>
+  </a>
+  {% endfor %}
+</div>
+<p><a class="button" href="{{ url_for('main.project_new') }}">Создать проект</a></p>
+{% endblock %}

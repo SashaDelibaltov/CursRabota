@@ -172,6 +172,19 @@ def project_filters():
 
 
 @bp.route("/")
+def home():
+    analysis = analysis_date()
+    stages = load_stages(analysis)
+    totals = {
+        "projects": len(load_projects(analysis)),
+        "stages": len(stages),
+        "overdue": sum(1 for s in stages if s["overdue"]),
+        "risk": sum(1 for s in stages if s["risk"]),
+    }
+    return render_template("home.html", analysis=analysis, totals=totals)
+
+
+@bp.route("/projects")
 def index():
     analysis = analysis_date()
     filters = project_filters()
