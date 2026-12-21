@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import analysis_form %}
+{% block content %}
+<h1>Дашборд</h1>
+{{ analysis_form(analysis) }}
+<div class="tiles">
+  <div class="tile"><b>{{ totals.projects }}</b>проектов</div>
+  <div class="tile"><b>{{ totals.stages }}</b>этапов</div>
+  <div class="tile"><b>{{ totals.progress }}%</b>средний прогресс проектов</div>
+  <a class="tile{% if totals.overdue %} bad{% endif %}" href="{{ url_for('main.risks', on=analysis.isoformat()) }}"><b>{{ totals.overdue }}</b>просрочено этапов</a>
+  <a class="tile{% if totals.risk %} warn{% endif %}" href="{{ url_for('main.risks', on=analysis.isoformat()) }}"><b>{{ totals.risk }}</b>под риском</a>
+  <a class="tile{% if totals.needs %} needs{% endif %}" href="{{ url_for('main.risks', on=analysis.isoformat()) }}"><b>{{ totals.needs }}</b>требуют завершения</a>
+</div>
+
+{% if projects %}
+<h2>Прогресс и выполнение плана на {{ analysis }}</h2>
+<p class="legend">
+  Этапов к дате анализа:
+  <span class="bar base"></span> должно быть завершено по базовому плану
+  <span class="bar plan"></span> по текущему плану
+  <span class="bar fact"></span> завершено фактически
+</p>
+{% set scale = [projects | map(attribute="stage_count") | max, 1] | max %}
+<div class="table-wrap">
+<table class="dash">
+  <thead><tr><th>Проект</th><th>Прогресс, %</th><th>План и факт, этапов</th><th>Просрочено</th><th>Под риском</th></tr></thead>
+  <tbody>
+  {% for p in projects %}
+    <tr>
+      <td><a href="{{ url_for('main.project_detail', project_id=p.id) }}">{{ p.name }}</a><br><small>этапов: {{ p.stage_count }}</small></td>
+      <td>
+        <div class="meter" title="Прогресс {{ p.progress }}%"><span style="width: {{ p.progress }}%"></span></div>
+        {{ p.progress }}
+      </td>
+      <td class="pf">
+        {% for kind, value, label in [("base", p.due_base, "по базовому плану"), ("plan", p.due_plan, "по текущему плану"), ("fact", p.done_fact, "завершено фактически")] %}
+        <div class="pf-row" title="{{ label }}: {{ value }} из {{ p.stage_count }}">
+          <span class="bar {{ kind }}" style="width: {{ value / scale * 100 }}%"></span><span class="pf-val">{{ value }}</span>
+        </div>
+        {% endfor %}
+      </td>
+      <td{% if p.overdue_count %} class="bad"{% endif %}>{{ p.overdue_count }}</td>
+      <td{% if p.risk_count %} class="warn"{% endif %}>{{ p.risk_count }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="hint">Если фактически завершено меньше этапов, чем требует план, проект отстаёт. Прогресс проекта — среднее готовности этапов с равными весами.</p>
+{% else %}
+<p class="empty">Проектов пока нет.</p>
+{% endif %}
+{% endblock %}

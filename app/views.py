@@ -1,9 +1,11 @@
-"""Маршруты: реестр проектов, этапы и базовый план, календарная шкала, риски."""
+"""Маршруты: реестр, этапы и базовый план, диаграмма Ганта, риски, дашборд, CSV-экспорт."""
+import csv
+import io
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from flask import (
-    Blueprint, abort, current_app, flash, redirect, render_template, request, url_for,
+    Blueprint, Response, abort, current_app, flash, redirect, render_template, request, url_for,
 )
 
 from . import rules
@@ -44,6 +46,23 @@ def analysis_date():
 def moscow_time(iso_value):
     """Момент с часовым поясом -> строка по Москве."""
     return datetime.fromisoformat(iso_value).astimezone(MOSCOW).strftime("%Y-%m-%d %H:%M (МСК)")
+
+
+def utc_now():
+    """Текущий момент в UTC с часовым поясом, для хранения в БД."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def log_plan_changes(db, project_id, stage_id, old, new):
+    """Записать в журнал изменённые плановые даты (old/new — словари с date)."""
+    now = utc_now()
+    for field in ("plan_start", "plan_end"):
+        if old[field] != new[field]:
+            db.execute(
+                "INSERT INTO plan_changes (project_id, stage_id, field, old_date, new_date, changed_at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (project_id, stage_id, field, iso(old[field]), iso(new[field]), now),
+            )
 
 
 def iso(value):
@@ -111,9 +130,8 @@ def stage_form_values(stage):
 
 # ---------- реестр проектов ----------
 
-@bp.route("/")
-def index():
-    analysis = analysis_date()
+def load_projects(analysis):
+    """Проекты реестра с прогрессом и числом просроченных этапов и этапов под риском."""
     projects = [dict(r) for r in get_db().execute(
         "SELECT p.id, p.name, p.plan_start, p.plan_end, p.status, b.base_end"
         " FROM projects p LEFT JOIN baseline_projects b ON b.project_id = p.id"
@@ -128,7 +146,37 @@ def index():
         p["progress"] = rules.project_progress(s["progress"] for s in stages)
         p["overdue_count"] = sum(1 for s in stages if s["overdue"])
         p["risk_count"] = sum(1 for s in stages if s["risk"])
-    return render_template("index.html", projects=projects, analysis=analysis)
+        for key in ("plan_start", "plan_end", "base_end"):
+            p[key] = d(p[key])
+    return projects
+
+
+def date_arg(name, label):
+    """Необязательная дата фильтра из GET-параметра; при ошибке — сообщение и None."""
+    try:
+        return rules.parse_date(request.args.get(name))
+    except ValueError:
+        flash(f"{label}: дата указана неверно, фильтр не применён.", "error")
+        return None
+
+
+def project_filters():
+    """Фильтры реестра из GET-параметров (общие для экрана и CSV-экспорта)."""
+    return {
+        "status": request.args.get("status", ""),
+        "problem": request.args.get("problem", ""),
+        "date_from": date_arg("from", "Период с"),
+        "date_to": date_arg("to", "Период по"),
+        "sort": request.args.get("sort", "plan_start"),
+    }
+
+
+@bp.route("/")
+def index():
+    analysis = analysis_date()
+    filters = project_filters()
+    projects = rules.filter_projects(load_projects(analysis), **filters)
+    return render_template("index.html", projects=projects, analysis=analysis, filters=filters)
 
 
 # ---------- проекты ----------
@@ -158,9 +206,22 @@ def project_detail(project_id):
     stages = load_stages(analysis, project_id)
     progress = rules.project_progress(s["progress"] for s in stages)
     fixed_at = moscow_time(project["fixed_at"]) if project["fixed_at"] else None
+    filters = {"state": request.args.get("state", ""), "sort": request.args.get("sort", "plan_start")}
+    changes = []
+    for r in get_db().execute(
+        "SELECT c.field, c.old_date, c.new_date, c.changed_at, st.name AS stage_name"
+        " FROM plan_changes c LEFT JOIN stages st ON st.id = c.stage_id"
+        " WHERE c.project_id = ? ORDER BY c.changed_at DESC, c.id DESC",
+        (project_id,),
+    ):
+        c = dict(r)
+        c["shift"] = (d(c["new_date"]) - d(c["old_date"])).days
+        c["changed_at"] = moscow_time(c["changed_at"])
+        changes.append(c)
     return render_template(
-        "project.html", project=project, stages=stages, progress=progress,
-        analysis=analysis, fixed_at=fixed_at,
+        "project.html", project=project, stages=rules.filter_stages(stages, **filters),
+        stage_total=len(stages), progress=progress, analysis=analysis, fixed_at=fixed_at,
+        filters=filters, changes=changes,
     )
 
 
@@ -185,6 +246,7 @@ def project_edit(project_id):
                 "UPDATE projects SET name = ?, plan_start = ?, plan_end = ?, status = ? WHERE id = ?",
                 (data["name"], iso(data["plan_start"]), iso(data["plan_end"]), data["status"], project_id),
             )
+            log_plan_changes(db, project_id, None, project, data)
             db.commit()
             flash("Проект сохранён. Базовый план не изменился.", "ok")
             return redirect(url_for("main.project_detail", project_id=project_id))
@@ -214,7 +276,7 @@ def baseline_fix(project_id):
         flash("Базовый план уже зафиксирован, повторная фиксация невозможна.", "error")
         return redirect(url_for("main.project_detail", project_id=project_id))
     db = get_db()
-    fixed_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    fixed_at = utc_now()
     cur = db.execute(
         "INSERT INTO baseline_projects (project_id, base_start, base_end, fixed_at) VALUES (?, ?, ?, ?)",
         (project_id, iso(project["plan_start"]), iso(project["plan_end"]), fixed_at),
@@ -238,7 +300,7 @@ def get_stage(stage_id):
     return stages[0]
 
 
-def save_stage(project, form, stage_id=None):
+def save_stage(project, form, stage=None):
     """Проверить и сохранить этап. Возвращает ошибки (пусто — сохранено)."""
     data, errors = rules.validate_stage(form, project["plan_start"], project["plan_end"], today())
     if errors:
@@ -248,7 +310,7 @@ def save_stage(project, form, stage_id=None):
         iso(data["fact_start"]), iso(data["fact_end"]), data["progress"],
     )
     db = get_db()
-    if stage_id is None:
+    if stage is None:
         db.execute(
             "INSERT INTO stages (name, plan_start, plan_end, fact_start, fact_end, progress, project_id)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -258,8 +320,9 @@ def save_stage(project, form, stage_id=None):
         db.execute(
             "UPDATE stages SET name = ?, plan_start = ?, plan_end = ?, fact_start = ?, fact_end = ?,"
             " progress = ? WHERE id = ?",
-            values + (stage_id,),
+            values + (stage["id"],),
         )
+        log_plan_changes(db, project["id"], stage["id"], stage, data)
     db.commit()
     return {}
 
@@ -287,7 +350,7 @@ def stage_edit(stage_id):
     form, errors = stage_form_values(stage), {}
     if request.method == "POST":
         form = request.form
-        errors = save_stage(project, form, stage_id)
+        errors = save_stage(project, form, stage)
         if not errors:
             flash("Этап сохранён.", "ok")
             return redirect(url_for("main.project_detail", project_id=project["id"]))
@@ -340,13 +403,16 @@ def calendar():
 
     rows = []
     for p in projects:
+        own = [s for s in stages if s["project_id"] == p["id"]]
         rows.append({
             "kind": "project", "name": p["name"], "id": p["id"],
             "plan": bar(p["plan_start"], p["plan_end"], range_start, total),
             "base": bar(p["base_start"], p["base_end"], range_start, total) if p["base_end"] else None,
             "fact": None,
+            "progress": rules.project_progress(s["progress"] for s in own),
+            "shift": (p["plan_end"] - p["base_end"]).days if p["base_end"] else None,
         })
-        for s in (s for s in stages if s["project_id"] == p["id"]):
+        for s in own:
             fact = None
             if s["fact_start"]:
                 # Незавершённый этап: факт от начала до даты анализа.
@@ -357,6 +423,8 @@ def calendar():
                 "plan": bar(s["plan_start"], s["plan_end"], range_start, total),
                 "base": bar(s["base_start"], s["base_end"], range_start, total) if s["base_end"] else None,
                 "fact": fact,
+                "progress": s["progress"],
+                "shift": (s["plan_end"] - s["base_end"]).days if s["base_end"] else None,
             })
 
     months, m = [], range_start.replace(day=1)
@@ -364,10 +432,13 @@ def calendar():
         if m >= range_start:
             months.append({"label": m.strftime("%m.%Y"), "left": round((m - range_start).days / total * 100, 3)})
         m = (m + timedelta(days=32)).replace(day=1)
+    # Сетка по понедельникам.
+    first_monday = (-range_start.weekday()) % 7  # дней от начала шкалы до первого понедельника
+    weeks = [round(day / total * 100, 3) for day in range(first_monday, total, 7)]
 
     today_left = round((analysis - range_start).days / total * 100, 3)
     return render_template(
-        "calendar.html", rows=rows, months=months, today_left=today_left, analysis=analysis,
+        "calendar.html", rows=rows, months=months, weeks=weeks, today_left=today_left, analysis=analysis,
         all_projects=all_projects, project_id=project_id,
         range_start=range_start, range_end=range_end,
     )
@@ -385,4 +456,84 @@ def risks():
         overdue=sorted((s for s in stages if s["overdue"]), key=lambda s: -s["overdue"]),
         needs_completion=[s for s in stages if s["needs_completion"]],
         risk_days=rules.RISK_DAYS, risk_progress=rules.RISK_PROGRESS,
+    )
+
+
+# ---------- дашборд ----------
+
+@bp.route("/dashboard")
+def dashboard():
+    analysis = analysis_date()
+    projects = load_projects(analysis)
+    stages = load_stages(analysis)
+    for p in projects:
+        own = [s for s in stages if s["project_id"] == p["id"]]
+        # Сколько этапов должно быть завершено к дате анализа и сколько завершено фактически.
+        p["due_base"] = sum(1 for s in own if s["base_end"] and s["base_end"] <= analysis)
+        p["due_plan"] = sum(1 for s in own if s["plan_end"] <= analysis)
+        p["done_fact"] = sum(1 for s in own if s["fact_end"] and s["fact_end"] <= analysis)
+    totals = {
+        "projects": len(projects),
+        "stages": len(stages),
+        "overdue": sum(1 for s in stages if s["overdue"]),
+        "risk": sum(1 for s in stages if s["risk"]),
+        "needs": sum(1 for s in stages if s["needs_completion"]),
+        "progress": rules.project_progress(p["progress"] for p in projects),
+    }
+    return render_template("dashboard.html", analysis=analysis, projects=projects, totals=totals)
+
+
+# ---------- CSV-экспорт ----------
+
+def csv_response(filename, header, rows):
+    """CSV в UTF-8 с BOM и разделителем «;» — так его без настроек открывает Excel."""
+    buf = io.StringIO()
+    writer = csv.writer(buf, delimiter=";")
+    writer.writerow(header)
+    for row in rows:
+        writer.writerow([rules.csv_safe(v) for v in row])
+    return Response(
+        "\ufeff" + buf.getvalue(), mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+def decimal_ru(value):
+    return str(value).replace(".", ",")
+
+
+@bp.route("/export/projects.csv")
+def export_projects():
+    analysis = analysis_date()
+    projects = rules.filter_projects(load_projects(analysis), **project_filters())
+    return csv_response(
+        f"projects_{analysis}.csv",
+        ["Название", "Плановое начало", "Плановое окончание", "Базовое окончание", "Статус",
+         "Этапов", "Прогресс, %", "Просрочено этапов", "Под риском", "Дата анализа"],
+        ([p["name"], p["plan_start"], p["plan_end"], p["base_end"] or "", STATUS_LABELS[p["status"]],
+          p["stage_count"], decimal_ru(p["progress"]), p["overdue_count"], p["risk_count"], analysis]
+         for p in projects),
+    )
+
+
+@bp.route("/export/overdue.csv")
+def export_overdue():
+    analysis = analysis_date()
+    stages = sorted((s for s in load_stages(analysis) if s["overdue"]), key=lambda s: -s["overdue"])
+    return csv_response(
+        f"overdue_{analysis}.csv",
+        ["Проект", "Этап", "Текущее плановое окончание", "Просрочка, дн.", "Готовность, %", "Дата анализа"],
+        ([s["project_name"], s["name"], s["plan_end"], s["overdue"], s["progress"], analysis] for s in stages),
+    )
+
+
+@bp.route("/export/risks.csv")
+def export_risks():
+    analysis = analysis_date()
+    stages = [s for s in load_stages(analysis) if s["risk"]]
+    return csv_response(
+        f"risks_{analysis}.csv",
+        ["Проект", "Этап", "Текущее плановое окончание", "Дней до срока", "Готовность, %", "Дата анализа"],
+        ([s["project_name"], s["name"], s["plan_end"], (s["plan_end"] - analysis).days, s["progress"], analysis]
+         for s in stages),
     )

@@ -4,6 +4,7 @@
 
 DROP TRIGGER IF EXISTS baseline_projects_no_update;
 DROP TRIGGER IF EXISTS baseline_stages_no_update;
+DROP TABLE IF EXISTS plan_changes;
 DROP TABLE IF EXISTS baseline_stages;
 DROP TABLE IF EXISTS baseline_projects;
 DROP TABLE IF EXISTS stages;
@@ -54,6 +55,19 @@ CREATE TABLE baseline_stages (
     base_start   TEXT    NOT NULL,
     base_end     TEXT    NOT NULL
 );
+
+-- Журнал переносов текущих плановых дат проекта (stage_id IS NULL) или этапа.
+-- Сдвиг в днях считается при выводе: new_date − old_date.
+CREATE TABLE plan_changes (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    stage_id    INTEGER REFERENCES stages(id) ON DELETE CASCADE,
+    field       TEXT    NOT NULL CHECK (field IN ('plan_start', 'plan_end')),
+    old_date    TEXT    NOT NULL,
+    new_date    TEXT    NOT NULL,
+    changed_at  TEXT    NOT NULL  -- момент изменения, ISO 8601 с часовым поясом (UTC)
+);
+CREATE INDEX idx_plan_changes_project ON plan_changes(project_id);
 
 -- Базовый план после фиксации неизменен: запрещаем UPDATE на уровне БД.
 CREATE TRIGGER baseline_projects_no_update
